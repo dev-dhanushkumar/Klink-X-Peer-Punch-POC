@@ -1,15 +1,26 @@
 name: Frontend CI/CD
 
+# IMPORTANT: Automatic triggers are disabled until you configure environment
+# To enable automatic runs:
+# 1. Set up environment variables
+# 2. Test the build locally first
+# 3. Uncomment the 'push' and 'pull_request' sections below
+# 4. Remove or comment out 'workflow_dispatch'
+
 on:
-  push:
-    branches: [ main, develop ]
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/frontend.yml'
-  pull_request:
-    branches: [ main, develop ]
-    paths:
-      - 'frontend/**'
+  # Manual trigger only - click "Run workflow" in GitHub Actions tab
+  workflow_dispatch:
+  
+  # Uncomment these after testing locally:
+  # push:
+  #   branches: [ main, develop ]
+  #   paths:
+  #     - 'frontend/**'
+  #     - '.github/workflows/frontend.yml'
+  # pull_request:
+  #   branches: [ main, develop ]
+  #   paths:
+  #     - 'frontend/**'
 
 jobs:
   build-and-test:

@@ -1,15 +1,26 @@
 name: Backend CI/CD
 
+# IMPORTANT: Automatic triggers are disabled until you configure secrets
+# To enable automatic runs:
+# 1. Set up GitHub secrets (see SETUP.md)
+# 2. Configure PostgreSQL connection
+# 3. Uncomment the 'push' and 'pull_request' sections below
+# 4. Remove or comment out 'workflow_dispatch'
+
 on:
-  push:
-    branches: [ main, develop ]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/backend.yml'
-  pull_request:
-    branches: [ main, develop ]
-    paths:
-      - 'backend/**'
+  # Manual trigger only - click "Run workflow" in GitHub Actions tab
+  workflow_dispatch:
+  
+  # Uncomment these after setting up secrets and database:
+  # push:
+  #   branches: [ main, develop ]
+  #   paths:
+  #     - 'backend/**'
+  #     - '.github/workflows/backend.yml'
+  # pull_request:
+  #   branches: [ main, develop ]
+  #   paths:
+  #     - 'backend/**'
 
 jobs:
   build-and-test:
