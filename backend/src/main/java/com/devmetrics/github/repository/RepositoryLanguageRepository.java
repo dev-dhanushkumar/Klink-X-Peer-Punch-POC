@@ -7,11 +7,14 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface RepositoryLanguageRepository extends JpaRepository<RepositoryLanguage, Long> {
 
     List<RepositoryLanguage> findByRepositoryId(Long repositoryId);
+    
+    Optional<RepositoryLanguage> findByRepositoryIdAndLanguage(Long repositoryId, String language);
 
     @Query("SELECT rl FROM RepositoryLanguage rl WHERE rl.repository.user.id = :userId ORDER BY rl.bytesCount DESC")
     List<RepositoryLanguage> findByUserId(@Param("userId") Long userId);

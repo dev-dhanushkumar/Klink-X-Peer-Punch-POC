@@ -30,9 +30,6 @@ public class PullRequest extends BaseEntity {
     @Column(nullable = false)
     private String title;
 
-    @Column(columnDefinition = "TEXT")
-    private String description;
-
     @Column(nullable = false, length = 20)
     @Enumerated(EnumType.STRING)
     private PRState state;

@@ -27,9 +27,6 @@ public class Commit extends BaseEntity {
     @Column(nullable = false, unique = true, length = 40)
     private String sha;
 
-    @Column(name = "message", columnDefinition = "TEXT")
-    private String message;
-
     @Column(name = "author_name")
     private String authorName;
 
