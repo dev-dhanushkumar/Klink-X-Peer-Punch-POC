@@ -1,10 +1,7 @@
 package com.devmetrics.github.controller;
 
 import com.devmetrics.common.dto.ApiResponse;
-import com.devmetrics.github.dto.CommitDetailsDTO;
-import com.devmetrics.github.dto.PullRequestDetailsDTO;
-import com.devmetrics.github.dto.RepositoryDTO;
-import com.devmetrics.github.dto.SyncStatusDTO;
+import com.devmetrics.github.dto.*;
 import com.devmetrics.github.entity.Commit;
 import com.devmetrics.github.entity.PullRequest;
 import com.devmetrics.github.entity.Repository;
@@ -13,6 +10,7 @@ import com.devmetrics.github.repository.PullRequestRepository;
 import com.devmetrics.github.repository.RepositoryRepository;
 import com.devmetrics.github.service.GitHubApiClient;
 import com.devmetrics.github.service.GitHubSyncService;
+import com.devmetrics.github.service.RepositoryInsightService;
 import com.devmetrics.auth.entity.User;
 import com.devmetrics.auth.repository.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
@@ -37,6 +35,7 @@ public class GitHubController {
 
     private final GitHubSyncService githubSyncService;
     private final GitHubApiClient githubApiClient;
+    private final RepositoryInsightService repositoryInsightService;
     private final UserRepository userRepository;
     private final RepositoryRepository repositoryRepository;
     private final CommitRepository commitRepository;
@@ -264,4 +263,117 @@ public class GitHubController {
             .updatedAtGithub(repo.getUpdatedAtGithub())
             .build();
     }
+
+    // ========== Phase 5: Repository Tracking & Insights ==========
+
+    @GetMapping("/repositories/{repositoryId}/activity")
+    @Operation(summary = "Get repository activity summary", description = "Get comprehensive activity metrics for a specific repository")
+    public ResponseEntity<ApiResponse<RepositoryActivityDTO>> getRepositoryActivity(
+            @PathVariable Long repositoryId,
+            Authentication authentication) {
+        
+        verifyRepositoryAccess(repositoryId, authentication.getName());
+        RepositoryActivityDTO activity = repositoryInsightService.getRepositoryActivity(repositoryId);
+        
+        return ResponseEntity.ok(ApiResponse.success("Repository activity retrieved", activity));
+    }
+
+    @GetMapping("/repositories/{repositoryId}/insights")
+    @Operation(summary = "Get detailed repository insights", description = "Get comprehensive insights including contributor stats, coding patterns, and health metrics")
+    public ResponseEntity<ApiResponse<RepositoryInsightDTO>> getRepositoryInsights(
+            @PathVariable Long repositoryId,
+            Authentication authentication) {
+        
+        verifyRepositoryAccess(repositoryId, authentication.getName());
+        RepositoryInsightDTO insights = repositoryInsightService.getRepositoryInsights(repositoryId);
+        
+        return ResponseEntity.ok(ApiResponse.success("Repository insights retrieved", insights));
+    }
+
+    @GetMapping("/repositories/compare")
+    @Operation(summary = "Compare two repositories", description = "Compare activity and metrics between two repositories")
+    public ResponseEntity<ApiResponse<RepositoryComparisonDTO>> compareRepositories(
+            @RequestParam Long repo1Id,
+            @RequestParam Long repo2Id,
+            Authentication authentication) {
+        
+        verifyRepositoryAccess(repo1Id, authentication.getName());
+        verifyRepositoryAccess(repo2Id, authentication.getName());
+        
+        RepositoryComparisonDTO comparison = repositoryInsightService.compareRepositories(repo1Id, repo2Id);
+        
+        return ResponseEntity.ok(ApiResponse.success("Repository comparison", comparison));
+    }
+
+    @PostMapping("/repositories/batch-track")
+    @Operation(summary = "Update tracking status for multiple repositories", description = "Enable or disable tracking for multiple repositories at once")
+    public ResponseEntity<ApiResponse<String>> batchUpdateTracking(
+            @RequestBody BatchTrackingRequest request,
+            Authentication authentication) {
+        
+        User user = userRepository.findByUsername(authentication.getName())
+            .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        int updated = 0;
+        for (Long repoId : request.getRepositoryIds()) {
+            Repository repo = repositoryRepository.findById(repoId).orElse(null);
+            if (repo != null && repo.getUser().getId().equals(user.getId())) {
+                repo.setIsTracked(request.getTracked());
+                repositoryRepository.save(repo);
+                updated++;
+            }
+        }
+        
+        return ResponseEntity.ok(ApiResponse.success(
+            updated + " repositories tracking status updated", null));
+    }
+
+    @GetMapping("/repositories/active")
+    @Operation(summary = "Get active repositories", description = "Get repositories with activity in the last 30 days")
+    public ResponseEntity<ApiResponse<List<RepositoryActivityDTO>>> getActiveRepositories(
+            Authentication authentication) {
+        
+        User user = userRepository.findByUsername(authentication.getName())
+            .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        List<Repository> repos = repositoryRepository.findByUserId(user.getId());
+        List<RepositoryActivityDTO> activeRepos = repos.stream()
+            .map(repo -> repositoryInsightService.getRepositoryActivity(repo.getId()))
+            .filter(activity -> activity.getCommitsLast30Days() > 0)
+            .sorted((a, b) -> Double.compare(b.getActivityScore(), a.getActivityScore()))
+            .collect(Collectors.toList());
+        
+        return ResponseEntity.ok(ApiResponse.success("Active repositories retrieved", activeRepos));
+    }
+
+    @GetMapping("/repositories/inactive")
+    @Operation(summary = "Get inactive repositories", description = "Get repositories with no activity in the last 30 days")
+    public ResponseEntity<ApiResponse<List<RepositoryActivityDTO>>> getInactiveRepositories(
+            Authentication authentication) {
+        
+        User user = userRepository.findByUsername(authentication.getName())
+            .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        List<Repository> repos = repositoryRepository.findByUserId(user.getId());
+        List<RepositoryActivityDTO> inactiveRepos = repos.stream()
+            .map(repo -> repositoryInsightService.getRepositoryActivity(repo.getId()))
+            .filter(activity -> activity.getCommitsLast30Days() == 0)
+            .collect(Collectors.toList());
+        
+        return ResponseEntity.ok(ApiResponse.success("Inactive repositories retrieved", inactiveRepos));
+    }
+
+    // Helper method
+    private void verifyRepositoryAccess(Long repositoryId, String username) {
+        User user = userRepository.findByUsername(username)
+            .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        Repository repo = repositoryRepository.findById(repositoryId)
+            .orElseThrow(() -> new RuntimeException("Repository not found"));
+        
+        if (!repo.getUser().getId().equals(user.getId())) {
+            throw new RuntimeException("Unauthorized access to repository");
+        }
+    }
 }
+
