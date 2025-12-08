@@ -70,11 +70,30 @@ public class User extends BaseEntity {
     @Column(name = "email_verified")
     private Boolean emailVerified = false;
 
+    @Column(name = "profile_visibility", length = 20)
+    @Enumerated(EnumType.STRING)
+    private ProfileVisibility profileVisibility = ProfileVisibility.PUBLIC;
+
+    @Column(name = "show_email_publicly")
+    private Boolean showEmailPublicly = false;
+
+    @Column(name = "show_location_publicly")
+    private Boolean showLocationPublicly = true;
+
+    @Column(name = "show_company_publicly")
+    private Boolean showCompanyPublicly = true;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Repository> repositories = new HashSet<>();
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<UserPreference> preferences = new HashSet<>();
+
+    public enum ProfileVisibility {
+        PUBLIC,    // Anyone can view profile and analytics
+        PRIVATE,   // Only the user can view their data
+        UNLISTED   // Only people with direct link can view
+    }
 
     @PrePersist
     protected void onCreate() {
@@ -83,6 +102,18 @@ public class User extends BaseEntity {
         }
         if (emailVerified == null) {
             emailVerified = false;
+        }
+        if (profileVisibility == null) {
+            profileVisibility = ProfileVisibility.PUBLIC;
+        }
+        if (showEmailPublicly == null) {
+            showEmailPublicly = false;
+        }
+        if (showLocationPublicly == null) {
+            showLocationPublicly = true;
+        }
+        if (showCompanyPublicly == null) {
+            showCompanyPublicly = true;
         }
     }
 }
