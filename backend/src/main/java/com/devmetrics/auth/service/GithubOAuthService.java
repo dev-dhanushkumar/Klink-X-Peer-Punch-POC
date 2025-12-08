@@ -91,7 +91,7 @@ public class GithubOAuthService {
 
         HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
 
-        // log.debug("Exchanging code for token with redirect_uri: {}", redirectUri);
+        log.debug("Exchanging code for token with redirect_uri: {}", redirectUri);
         
         ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.POST, request, Map.class);
 
